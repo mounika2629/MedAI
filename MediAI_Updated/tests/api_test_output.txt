@@ -1,0 +1,14 @@
+test_all_five_reports_and_prediction_parity (__main__.ScannerTests.test_all_five_reports_and_prediction_parity) ... diabetes 7 fields: 85.5
+heart 11 fields: 97.63
+liver 8 fields: 95.0
+kidney 23 fields: 100.0
+breast 30 fields: 97.08
+ok
+test_conservative_conversion (__main__.ScannerTests.test_conservative_conversion) ... ok
+test_invalid_uploads (__main__.ScannerTests.test_invalid_uploads) ... ok
+test_wrong_module_missing (__main__.ScannerTests.test_wrong_module_missing) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 3.847s
+
+OK

@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Health Predictor Home</title>
+<style>
+  :root {
+    --bg: #0a0f1e;          /* dark navy, same as the Check Health page */
+    --txt: #e5eaf5;         /* text on the dark background */
+    --ink: #0f172a;         /* text inside white cards */
+    --accent: #2563eb;
+    --accent-dark: #1d4fd7;
+    --icon: #3b6cf0;
+    --btn-text: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--txt);
+    font-family: "Poppins", "Segoe UI", Arial, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: env(safe-area-inset-top, 0px) 16px env(safe-area-inset-bottom, 0px);
+  }
+  .hospital {
+    position: absolute;
+    width: 64px;
+    height: 64px;
+    color: var(--icon);
+    opacity: .85;
+  }
+  .tl { top: 20px; left: 20px; }
+  .tr { top: 20px; right: 20px; }
+  .bl { bottom: 20px; left: 20px; }
+  .br { bottom: 20px; right: 20px; }
+
+  .center { text-align: center; }
+  h1 {
+    font-size: clamp(1.8rem, 5vw, 3.2rem);
+    font-weight: 600;
+    margin: 0 0 28px;
+    line-height: 1.2;
+  }
+  .start {
+    background: var(--accent);
+    color: var(--btn-text);
+    border: none;
+    border-radius: 999px;
+    padding: 14px 44px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+  }
+  .start:hover { background: var(--accent-dark); }
+  .start:active { transform: scale(.97); }
+  .start:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .options { display: flex; flex-direction: column; gap: 18px; align-items: center; }
+  .option {
+    background: var(--accent);
+    color: var(--btn-text);
+    border: none;
+    border-radius: 14px;
+    width: min(320px, 80vw);
+    padding: 16px 24px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background .2s, transform .1s;
+  }
+  .option:hover { background: var(--accent-dark); }
+  .option:active { transform: scale(.97); }
+  .option:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .btn-row { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .card {
+    background: #ffffff;
+    border: 2px solid var(--icon);
+    border-radius: 18px;
+    padding: 28px 26px;
+    width: min(360px, 88vw);
+    text-align: left;
+  }
+  .card h2 { margin: 0 0 18px; font-size: 1.5rem; text-align: center; }
+  .card label { display: block; font-weight: 600; margin: 14px 0 6px; }
+  .card input {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 1rem;
+    font-family: inherit;
+    border: 2px solid var(--icon);
+    border-radius: 10px;
+    background: #ffffff;
+    color: var(--ink);
+  }
+  .card input:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .card .start { width: 100%; margin-top: 22px; }
+  .msg { min-height: 1.3em; margin: 12px 0 0; font-weight: 600; text-align: center; }
+  .msg.error { color: #b3261e; }
+  .msg.ok { color: var(--accent-dark); }
+  .toast {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+    left: 50%;
+    transform: translate(-50%, -150%);
+    opacity: 0;
+    pointer-events: none;
+    background: var(--accent-dark);
+    color: #ffffff;
+    padding: 12px 24px;
+    border-radius: 999px;
+    font-weight: 600;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .25);
+    transition: transform .35s ease, opacity .35s ease;
+    z-index: 20;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .toast.show { transform: translate(-50%, 0); opacity: 1; }
+  #check, #history { width: 100%; height: 100%; overflow-y: auto; padding: 80px 16px 40px; position: relative; z-index: 1; }
+  .rec { background: #ffffff; border: 2px solid var(--c); border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+  .rec-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .rec-login { margin: 6px 0 10px; font-size: .9rem; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; margin: 0; }
+  .kv div { background: #fff; border: 1px solid #dbe3f3; border-radius: 10px; padding: 8px 10px; }
+  .kv dt { font-size: .8rem; opacity: .8; }
+  .kv dd { margin: 2px 0 0; font-weight: 600; }
+  .rec-risks { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .back-arrow { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 30px); left: 96px; width: 44px; height: 44px; border-radius: 50%; border: none; background: var(--accent); color: #fff; display: grid; place-items: center; cursor: pointer; z-index: 30; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); transition: background .2s, transform .1s; }
+  .back-arrow:hover { background: var(--accent-dark); }
+  .back-arrow:active { transform: scale(.94); }
+  .back-arrow:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .back-arrow svg { width: 24px; height: 24px; }
+  body.in-check .back-arrow { left: 14px; top: calc(env(safe-area-inset-top, 0px) + 12px); }
+  #check { position: fixed; inset: 0; z-index: 5; width: auto; height: auto; padding: 0; overflow: hidden; background: #0a0f1e; color: #e5eaf5; }
+  .mi { display: flex; height: 100%; }
+  .mi-side { width: 250px; flex: none; overflow-y: auto; padding: 68px 16px 20px; background: linear-gradient(180deg, #0f1c40, #0a1128); border-right: 1px solid #1b2547; }
+  .mi-brand { display: flex; align-items: center; gap: 10px; }
+  .mi-brand svg { width: 28px; height: 28px; }
+  .mi-brand b { font-size: 1.25rem; }
+  .mi-brand small { display: block; font-size: .62rem; letter-spacing: .12em; color: #8b97b5; }
+  .mi-nav { display: flex; flex-direction: column; gap: 8px; margin: 18px 0; }
+  .mi-nav button { text-align: left; background: #101c3d; border: 1px solid #1f2d57; border-radius: 10px; padding: 10px 14px; color: #e5eaf5; font: inherit; cursor: pointer; }
+  .mi-nav button:hover { background: #17275a; }
+  .mi-nav button.active { background: #1c3a8a; border-color: #3b6cf0; }
+  .mi-side label { display: block; font-size: .72rem; letter-spacing: .08em; color: #8b97b5; margin: 12px 0 6px; }
+  .mi-side input, .mi-side select { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid #26345f; background: #0a1330; color: #e5eaf5; font: inherit; }
+  .mi-disc { font-size: .75rem; color: #8b97b5; margin-top: 18px; }
+  .mi-main { flex: 1; overflow-y: auto; padding: 28px 32px 60px; }
+  .mod { max-width: 900px; margin: 0 auto; }
+  .hero { border-radius: 18px; padding: 28px; background: linear-gradient(120deg, #13286b, #1573c4 70%, #17a6d9); }
+  .hero h1 { margin: 6px 0 8px; font-size: clamp(1.5rem, 4vw, 2.3rem); line-height: 1.15; }
+  .hero h1 span { color: #9fd0ff; display: block; }
+  .hero p { margin: 0 0 14px; color: #d3e4fb; }
+  .hchips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hchips span { background: rgba(255, 255, 255, .14); border-radius: 999px; padding: 5px 12px; font-size: .8rem; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 18px 0; }
+  .wcard { background: #fff; color: #0f172a; border-radius: 14px; padding: 16px; }
+  .stat b { display: block; font-size: 1.6rem; }
+  .stat small { color: #64748b; }
+  .mods { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .mcard { cursor: pointer; text-align: left; font: inherit; border: none; }
+  .mcard:hover { box-shadow: 0 0 0 3px #3b6cf0; }
+  .mcard .ic { font-size: 1.6rem; }
+  .mcard h4 { margin: 6px 0 4px; }
+  .mcard p { font-size: .85rem; color: #475569; margin: 0 0 8px; }
+  .mcard small { color: #1d4fd7; font-weight: 600; }
+  .mi h3.sec { margin: 22px 0 10px; font-size: 1rem; }
+  .mhead { display: flex; align-items: center; gap: 14px; border-radius: 16px; padding: 20px 24px; color: #fff; }
+  .mhead h2 { margin: 0; font-size: 1.3rem; }
+  .mhead p { margin: 2px 0 0; font-size: .9rem; opacity: .9; }
+  .mico { font-size: 2rem; }
+  .pcard { display: flex; align-items: center; gap: 12px; background: #12234f; border: 1px solid #1f3270; border-radius: 14px; padding: 14px 18px; margin: 14px 0; }
+  .pcard small { display: block; color: #9fb0d6; }
+  .av { font-size: 1.6rem; }
+  .mform { background: #0f1830; border: 1px solid #1b2547; border-radius: 14px; padding: 20px; }
+  .mform h4 { margin: 0 0 6px; font-size: .8rem; letter-spacing: .1em; color: #6f9bff; }
+  .mform label { display: block; font-size: .85rem; color: #9fb0d6; margin: 12px 0 6px; }
+  .mform input, .mform select { width: 100%; padding: 11px 12px; border-radius: 8px; border: 1px solid #2a3866; background: #0a1330; color: #fff; font: inherit; }
+  .mform input:focus-visible, .mform select:focus-visible { outline: 2px solid #3b6cf0; }
+  .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  @media (max-width: 600px) { .g2 { grid-template-columns: 1fr; } }
+  .run { width: 100%; margin-top: 18px; padding: 13px; border: none; border-radius: 10px; background: #2563eb; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  .run:hover { background: #1d4fd7; }
+  .merr { margin: 10px 0 0; }
+  .rcard { text-align: center; margin-top: 16px; }
+  .rcard small { letter-spacing: .14em; color: #64748b; }
+  .rpct { font-size: 3.2rem; font-weight: 800; line-height: 1.1; }
+  .rlbl { font-weight: 700; letter-spacing: .06em; }
+  .rbar { height: 10px; border-radius: 6px; background: #e5e7eb; margin: 14px 0 4px; overflow: hidden; }
+  .rbar i { display: block; height: 100%; }
+  .rscale { display: flex; justify-content: space-between; font-size: .75rem; color: #64748b; }
+  .rmsg { border-radius: 12px; padding: 14px 16px; margin-top: 14px; font-weight: 500; }
+  .rmsg.s-ok { background: #e8f9ee; border: 1px solid #86d9a3; color: #14532d; }
+  .rmsg.s-watch { background: #fff4de; border: 1px solid #f1c46a; color: #78470a; }
+  .rmsg.s-alert { background: #fdeaea; border: 1px solid #f2a1a1; color: #7f1d1d; }
+  .mi h5 { margin: 18px 0 8px; font-size: .8rem; letter-spacing: .1em; color: #6f9bff; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chips span { background: #e8f0ff; color: #1e3a8a; border-radius: 999px; padding: 6px 14px; font-size: .85rem; font-weight: 600; }
+  .mi details { margin-top: 14px; border: 1px solid #2a3866; border-radius: 10px; }
+  .mi summary { padding: 12px 16px; cursor: pointer; }
+  .info { background: #f8fafc; color: #0f172a; border-radius: 0 0 10px 10px; padding: 4px 18px 14px; }
+  .info h6 { margin: 14px 0 6px; color: #1e3a8a; font-size: .95rem; }
+  .info ul { margin: 0; padding-left: 20px; }
+  .wcard .tbl th, .wcard .tbl td { border-bottom: 1px solid #e2e8f0; }
+  .mi .panel { color: var(--ink); }
+  .mi .back { color: #e5eaf5; }
+  .panel, .rec, .card { color: var(--ink); }
+  .back { color: var(--txt); }
+  .card .back { color: var(--ink); }
+  .mform .msg.ok { color: #7fe3a0; }
+  @media (max-width: 800px) {
+    .mi { flex-direction: column; }
+    .mi-side { width: auto; max-height: 42%; padding: 58px 12px 12px; border-right: none; border-bottom: 1px solid #1b2547; }
+    .mi-nav { flex-direction: row; overflow-x: auto; }
+    .mi-nav button { flex: none; white-space: nowrap; }
+    .mi-main { padding: 16px; }
+  }
+  .sh { max-width: 900px; margin: 0 auto; }
+  .sh-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+  .sh-head svg { width: 44px; height: 44px; flex: none; }
+  .sh-head h2 { margin: 0; font-size: 1.5rem; }
+  .sh-head p { margin: 2px 0 0; font-size: .9rem; }
+  .steps { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 14px; }
+  .step { flex: 1 0 auto; background: #ffffff; border: 2px solid var(--icon); border-radius: 12px; padding: 10px 16px; font: inherit; color: var(--ink); cursor: pointer; white-space: nowrap; }
+  .step.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .step:disabled { opacity: .5; cursor: not-allowed; }
+  .panel { background: #ffffff; border: 2px solid var(--icon); border-radius: 18px; padding: 22px; }
+  .panel h3 { margin: 0 0 14px; font-size: 1.05rem; letter-spacing: .05em; text-transform: uppercase; color: var(--accent-dark); }
+  .panel p { margin: 0 0 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+  .panel label { display: block; font-weight: 500; margin: 10px 0 6px; }
+  .panel input, .panel select { width: 100%; padding: 12px 14px; font-size: 1rem; font-family: inherit; border: 2px solid var(--icon); border-radius: 10px; background: #fff; color: var(--ink); }
+  .panel input:focus-visible, .panel select:focus-visible { outline: 3px solid var(--accent); outline-offset: 1px; }
+  .hint { font-size: .9rem; margin: 14px 0; }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .actions .start { flex: 1 1 180px; border-radius: 12px; }
+  .alt { background: #fff; border: 2px solid var(--icon); border-radius: 12px; padding: 12px 18px; font: inherit; color: var(--ink); cursor: pointer; }
+  .alt:hover { background: #eaf0ff; }
+  .tbl { width: 100%; border-collapse: collapse; }
+  .tbl th, .tbl td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #dbe3f3; }
+  .frow { display: grid; grid-template-columns: minmax(120px, 190px) 1fr 60px; gap: 10px; align-items: center; margin: 10px 0; }
+  .bar { height: 12px; border-radius: 6px; background: #dbe3f3; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); }
+  .score { display: flex; align-items: center; gap: 18px; margin-bottom: 18px; }
+  .ring { --p: 0; width: 110px; height: 110px; flex: none; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--c, var(--accent)) calc(var(--p) * 1%), #dbe3f3 0); }
+  .ring span { width: 84px; height: 84px; border-radius: 50%; background: #ffffff; display: grid; place-items: center; font-size: 1.6rem; font-weight: 700; }
+  .verdict { font-size: 1.3rem; font-weight: 700; margin: 0 0 4px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 16px; }
+  .tile { background: #fff; border: 2px solid var(--c); border-radius: 14px; padding: 14px; }
+  .tile .t-val { font-size: 1.6rem; font-weight: 700; margin: 4px 0 8px; }
+  .chip { display: inline-block; border-radius: 999px; padding: 3px 12px; font-size: .85rem; font-weight: 700; }
+  .s-ok { --c: #2f7d4f; } .s-watch { --c: #9a5b00; } .s-alert { --c: #b3261e; }
+  .s-ok .chip { background: #dff0e3; color: #1d5a37; }
+  .s-watch .chip { background: #fbecd0; color: #7a4800; }
+  .s-alert .chip { background: #f8d9d6; color: #8f1d17; }
+  .reclist { margin: 0; padding-left: 22px; } .reclist li { margin: 8px 0; }
+  .note { font-size: .85rem; margin: 18px 0 0; }
+  @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+  .back {
+    display: block;
+    margin: 14px auto 0;
+    background: none;
+    border: none;
+    color: var(--txt);
+    text-decoration: underline;
+    font-family: inherit;
+    font-size: .95rem;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<svg class="hospital tl" viewBox="0 0 64 64" aria-hidden="true"><use href="#h"/></svg>
+<svg class="hospital tr" viewBox="0 0 64 64" aria-hidden="true"><use href="#h"/></svg>
+<svg class="hospital bl" viewBox="0 0 64 64" aria-hidden="true"><use href="#h"/></svg>
+<svg class="hospital br" viewBox="0 0 64 64" aria-hidden="true"><use href="#h"/></svg>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="h" viewBox="0 0 64 64">
+    <g fill="currentColor">
+      <rect x="10" y="20" width="44" height="38" rx="2"/>
+      <rect x="26" y="8" width="12" height="12"/>
+    </g>
+    <g fill="#0a0f1e">
+      <rect x="29" y="10" width="6" height="2" />
+      <rect x="30.5" y="8.5" width="3" height="5"/>
+      <rect x="28" y="40" width="8" height="18"/>
+      <rect x="15" y="26" width="7" height="7"/>
+      <rect x="42" y="26" width="7" height="7"/>
+      <rect x="15" y="40" width="7" height="7"/>
+      <rect x="42" y="40" width="7" height="7"/>
+    </g>
+  </symbol>
+</svg>
+
+<button class="back-arrow" id="backArrow" type="button" aria-label="Go back" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+</button>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<main class="center" id="home">
+  <h1>Welcome to Health Predictor Home</h1>
+  <div class="btn-row">
+    <button class="start" id="goSignin" type="button">Sign in</button>
+    <button class="start" id="goLogin" type="button">Log in</button>
+  </div>
+</main>
+
+<main class="center" id="signin" hidden>
+  <form class="card" id="signinForm" autocomplete="off" novalidate>
+    <h2>Sign in</h2>
+    <label for="name">Name</label>
+    <input id="name" type="text" placeholder="Your name">
+    <label for="phone">Phone number (this will be your password)</label>
+    <input id="phone" type="tel" inputmode="numeric" maxlength="10" placeholder="10-digit phone number">
+    <p class="msg" id="signinMsg" role="alert"></p>
+    <button class="start" type="submit">Create account</button>
+    <button class="back" type="button" data-go="home">Back</button>
+  </form>
+</main>
+
+<main class="center" id="login" hidden>
+  <form class="card" id="loginForm" autocomplete="off" novalidate>
+    <h2>Log in</h2>
+    <label for="password">Enter password</label>
+    <input id="password" type="password" inputmode="numeric" maxlength="10" placeholder="Your phone number">
+    <p class="msg" id="loginMsg" role="alert"></p>
+    <button class="start" type="submit">Log in</button>
+    <button class="back" type="button" data-go="home">Back</button>
+  </form>
+</main>
+
+<main class="center" id="menu" hidden>
+  <div class="options">
+    <button class="option" id="goCheck" type="button">Check Health</button>
+    <button class="option" id="goHistory" type="button">Health History</button>
+    <button class="back" type="button" data-go="home">Back</button>
+  </div>
+</main>
+
+<main id="check" hidden>
+  <div class="mi">
+    <aside class="mi-side">
+      <div class="mi-brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e0405a" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg><div><b>MediAI</b><small>DISEASE RISK PLATFORM</small></div></div>
+      <nav class="mi-nav" id="miNav"></nav>
+      <div class="mi-prof">
+        <b style="font-size:.72rem;letter-spacing:.1em;color:#8b97b5">PATIENT PROFILE</b>
+        <label for="pName">PATIENT NAME</label><input id="pName" type="text" placeholder="e.g. John Doe">
+        <label for="pAge">AGE</label><input id="pAge" type="number" value="25" min="1" max="120">
+        <label for="pSex">GENDER</label><select id="pSex"><option>Male</option><option>Female</option></select>
+      </div>
+      <p class="mi-disc">Disclaimer: For informational purposes only. Always consult a licensed physician.</p>
+    </aside>
+    <section class="mi-main" id="miMain">
+      <div class="mod" id="mod-dash"></div>
+      <div class="mod" id="mod-general" hidden>
+  <div class="sh">
+    <div class="sh-head">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e0405a" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+      <div><h2>Smart Health Monitor</h2><p id="dashHello">Health risk prediction</p></div>
+    </div>
+    <div class="steps">
+      <button class="step active" type="button" data-step="1">1 · User Input</button>
+      <button class="step" type="button" data-step="2" disabled>2 · Preprocessing</button>
+      <button class="step" type="button" data-step="3" disabled>3 · Risk Model</button>
+      <button class="step" type="button" data-step="4" disabled>4 · Risk Prediction</button>
+      <button class="step" type="button" data-step="5" disabled>5 · Recommendations</button>
+    </div>
+    <div class="panel" id="p1">
+      <form id="healthForm" autocomplete="off" novalidate>
+        <h3>Enter health data</h3>
+        <div class="grid2">
+          <div><label for="age">Age (years)</label><input id="age" type="number" inputmode="numeric"></div>
+          <div><label for="sex">Sex</label><select id="sex"><option>Male</option><option>Female</option></select></div>
+          <div><label for="height">Height (cm)</label><input id="height" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="weight">Weight (kg)</label><input id="weight" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="hr">Heart rate (bpm)</label><input id="hr" type="number" inputmode="numeric"></div>
+          <div><label for="chol">Cholesterol (mg/dL)</label><input id="chol" type="number" inputmode="numeric"></div>
+          <div><label for="sys">Systolic BP (mmHg)</label><input id="sys" type="number" inputmode="numeric"></div>
+          <div><label for="dia">Diastolic BP (mmHg)</label><input id="dia" type="number" inputmode="numeric"></div>
+          <div><label for="glucose">Fasting glucose (mg/dL)</label><input id="glucose" type="number" step="any" inputmode="decimal"></div>
+          <div><label for="activity">Activity</label><select id="activity"><option>Low</option><option selected>Moderate</option><option>High</option></select></div>
+          <div><label for="smoker">Smoker</label><select id="smoker"><option>No</option><option>Yes</option></select></div>
+          <div><label for="family">Family history</label><select id="family"><option value="none">None</option><option value="diabetes">Diabetes</option><option value="heart">Heart disease</option><option value="both">Both</option></select></div>
+        </div>
+        <p class="hint">Leave a field empty and it will be filled with a population average during preprocessing.</p>
+        <p class="msg error" id="healthMsg" role="alert"></p>
+        <div class="actions">
+          <button class="start" type="submit">Predict risk</button>
+          <button class="alt" type="button" id="sHealthy">Sample: healthy</button>
+          <button class="alt" type="button" id="sRisk">Sample: at risk</button>
+        </div>
+      </form>
+    </div>
+    <div class="panel" id="p2" hidden></div>
+    <div class="panel" id="p3" hidden></div>
+    <div class="panel" id="p4" hidden></div>
+    <div class="panel" id="p5" hidden></div>
+    <p class="note">This tool gives general guidance and is not medical advice. Please consult a doctor for any health concern.</p>
+    <button class="back" type="button" data-go="home">Back</button>
+  </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<main id="history" hidden>
+  <div class="sh">
+    <div class="sh-head"><div><h2>Health History</h2><p id="histWho"></p></div></div>
+    <div id="histList"></div>
+    <div class="actions" style="margin-top:14px">
+      <button class="alt" type="button" id="goCheck2">Check health now</button>
+      <button class="alt" type="button" id="clearHist">Clear history</button>
+    </div>
+    <button class="back" type="button" data-go="home">Back</button>
+  </div>
+</main>
+
+<script>
+  var views = ['home', 'signin', 'login', 'menu', 'check', 'history'];
+  var loggedIn = false;
+  var memUsers = [];
+
+  function getUsers() {
+    try { return JSON.parse(localStorage.getItem('hp_users') || '[]'); }
+    catch (e) { return memUsers; }
+  }
+  function saveUsers(list) {
+    memUsers = list;
+    try { localStorage.setItem('hp_users', JSON.stringify(list)); } catch (e) {}
+  }
+  function setMsg(id, text, kind) {
+    var el = document.getElementById(id);
+    el.textContent = text;
+    el.className = 'msg' + (kind ? ' ' + kind : '');
+  }
+  var hasPrev = false;
+  function go(name) { hasPrev = true; location.hash = name; }
+  var toastTimer;
+  function showToast(text) {
+    var t = document.getElementById('toast');
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, 3000);
+  }
+
+  function show() {
+    var name = location.hash.slice(1);
+    if (views.indexOf(name) === -1) name = 'home';
+    if ((name === 'menu' || name === 'check' || name === 'history') && !loggedIn) name = 'home';
+    views.forEach(function (v) {
+      document.getElementById(v).hidden = (v !== name);
+    });
+    if (name === 'history') renderHistory();
+    document.body.classList.toggle('in-check', name === 'check');
+    if (name === 'check') miEnter();
+    document.getElementById('backArrow').hidden = (name === 'home');
+  }
+
+  document.getElementById('goSignin').addEventListener('click', function () {
+    setMsg('signinMsg', '');
+    go('signin');
+  });
+  document.getElementById('goLogin').addEventListener('click', function () {
+    setMsg('loginMsg', '');
+    go('login');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-go]'), function (b) {
+    b.addEventListener('click', function () {
+      if (hasPrev) { history.back(); } else { location.hash = 'home'; }
+    });
+  });
+
+  document.getElementById('signinForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var name = document.getElementById('name').value.trim();
+    var phone = document.getElementById('phone').value.trim();
+    if (!name) { setMsg('signinMsg', 'Please enter your name.', 'error'); return; }
+    if (!/^\d{10}$/.test(phone)) { setMsg('signinMsg', 'Enter a valid 10-digit phone number.', 'error'); return; }
+    var users = getUsers();
+    var exists = users.some(function (u) { return u.phone === phone; });
+    if (exists) { setMsg('signinMsg', 'This phone number is already registered. Please log in.', 'error'); return; }
+    users.push({ name: name, phone: phone });
+    saveUsers(users);
+    document.getElementById('signinForm').reset();
+    setMsg('signinMsg', '');
+    setMsg('loginMsg', 'Account created. Enter your password to log in.', 'ok');
+    go('login');
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var pw = document.getElementById('password').value.trim();
+    var user = getUsers().filter(function (u) { return u.phone === pw; })[0];
+    var match = !!user;
+    if (!match) { setMsg('loginMsg', 'Incorrect password. Use the phone number you signed in with.', 'error'); return; }
+    currentName = user.name;
+    currentPhone = user.phone;
+    loggedIn = true;
+    document.getElementById('loginForm').reset();
+    setMsg('loginMsg', '');
+    location.replace('#menu');
+    show();
+    showToast('Logged in successfully');
+  });
+
+  var currentName = '';
+  var currentPhone = '';
+  var DEF = { age: 45, weight: 70, hr: 75, chol: 190, sys: 120, dia: 80, glucose: 95 };
+  var NUM = {
+    age: [1, 120, 'Age (years)'], height: [50, 250, 'Height (cm)'], weight: [10, 300, 'Weight (kg)'],
+    hr: [20, 220, 'Heart rate (bpm)'], chol: [80, 500, 'Cholesterol (mg/dL)'],
+    sys: [60, 260, 'Systolic BP (mmHg)'], dia: [30, 160, 'Diastolic BP (mmHg)'], glucose: [20, 600, 'Fasting glucose (mg/dL)']
+  };
+  var FAMILY = { none: 'None', diabetes: 'Diabetes', heart: 'Heart disease', both: 'Diabetes and heart disease' };
+  var ICON = { ok: '✓ ', watch: '! ', alert: '⚠ ' };
+  function $(id) { return document.getElementById(id); }
+
+  function setStep(n) {
+    for (var i = 1; i <= 5; i++) {
+      $('p' + i).hidden = (i !== n);
+      document.querySelector('[data-step="' + i + '"]').classList.toggle('active', i === n);
+    }
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-step]'), function (b) {
+    b.addEventListener('click', function () { setStep(Number(b.getAttribute('data-step'))); });
+  });
+  $('goCheck').addEventListener('click', function () {
+    $('dashHello').textContent = currentName ? 'Hello, ' + currentName + ' · Health risk prediction' : 'Health risk prediction';
+    go('check');
+  });
+  function fill(o) { for (var k in o) $(k).value = o[k]; setMsg('healthMsg', ''); }
+  $('sHealthy').addEventListener('click', function () {
+    fill({ age: 30, sex: 'Male', height: 175, weight: 68, hr: 68, chol: 170, sys: 115, dia: 75, glucose: 88, activity: 'High', smoker: 'No', family: 'none' });
+  });
+  $('sRisk').addEventListener('click', function () {
+    fill({ age: 58, sex: 'Male', height: 168, weight: 92, hr: 88, chol: 255, sys: 152, dia: 96, glucose: 134, activity: 'Low', smoker: 'Yes', family: 'heart' });
+  });
+
+  function pick(v, cuts, pts) {
+    for (var i = 0; i < cuts.length; i++) { if (v < cuts[i]) return pts[i]; }
+    return pts[pts.length - 1];
+  }
+  function lvl(v) {
+    if (v < 25) return { st: 'ok', t: 'Low' };
+    if (v < 50) return { st: 'watch', t: 'Moderate' };
+    return { st: 'alert', t: 'High' };
+  }
+  function cap(v) { return Math.min(100, Math.round(v)); }
+
+  $('healthForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = {}, imp = {}, k, raw, n;
+    for (k in NUM) {
+      raw = $(k).value.trim();
+      if (raw === '') {
+        n = (k === 'height') ? ($('sex').value === 'Female' ? 158 : 171) : DEF[k];
+        imp[k] = true;
+      } else {
+        n = Number(raw);
+        if (isNaN(n) || n < NUM[k][0] || n > NUM[k][1]) {
+          setMsg('healthMsg', NUM[k][2] + ' should be between ' + NUM[k][0] + ' and ' + NUM[k][1] + '.', 'error');
+          return;
+        }
+      }
+      d[k] = n;
+    }
+    if (d.sys <= d.dia) { setMsg('healthMsg', 'Systolic BP should be higher than diastolic BP.', 'error'); return; }
+    d.sex = $('sex').value; d.activity = $('activity').value; d.smoker = $('smoker').value; d.family = $('family').value;
+    setMsg('healthMsg', '');
+    analyse(d, imp);
+  });
+
+  function analyse(d, imp) {
+    var bmi = d.weight / Math.pow(d.height / 100, 2);
+    var cat = bmi < 18.5 ? 'underweight' : bmi < 25 ? 'normal' : bmi < 30 ? 'overweight' : 'obese';
+    var act = { Low: 8, Moderate: 3, High: 0 }[d.activity];
+    var famH = (d.family === 'heart' || d.family === 'both');
+    var famD = (d.family === 'diabetes' || d.family === 'both');
+
+    var f = [], heart = 0;
+    function add(label, p) { if (p > 0) f.push({ label: label, p: p }); heart += p; }
+    add('Age', pick(d.age, [35, 45, 55, 65], [0, 4, 8, 14, 20]));
+    add('Male sex', d.sex === 'Male' ? 3 : 0);
+    add('Systolic blood pressure', pick(d.sys, [120, 130, 140, 160], [0, 4, 8, 14, 20]));
+    add('Diastolic blood pressure', pick(d.dia, [80, 90], [0, 2, 4]));
+    add('Cholesterol', pick(d.chol, [200, 240], [0, 7, 14]));
+    add('Body weight (BMI)', pick(bmi, [25, 30], [0, 3, 7]));
+    add('Smoking', d.smoker === 'Yes' ? 14 : 0);
+    add('Low physical activity', act);
+    add('Family history of heart disease', famH ? 8 : 0);
+    add('Blood sugar', pick(d.glucose, [100, 126], [0, 2, 5]));
+    add('High resting heart rate', d.hr > 100 ? 3 : 0);
+
+    var diab = pick(d.glucose, [100, 126], [0, 25, 50]) + pick(bmi, [25, 30], [0, 8, 18]) + pick(d.age, [35, 45, 60], [0, 4, 10, 15]) + act + (famD ? 12 : 0) + (d.sys >= 130 ? 4 : 0);
+    var hyp = Math.max(pick(d.sys, [120, 130, 140, 160], [0, 15, 35, 60, 80]), pick(d.dia, [80, 90, 100], [0, 30, 60, 80])) + pick(bmi, [25, 30], [0, 4, 8]) + pick(d.age, [45, 55], [0, 3, 6]) + (d.smoker === 'Yes' ? 4 : 0) + (d.activity === 'Low' ? 4 : 0);
+    var wt = (bmi < 18.5 ? 30 : pick(bmi, [25, 30, 35], [5, 40, 70, 90])) + act;
+
+    var risks = [
+      { n: 'Heart disease', v: cap(heart) }, { n: 'Diabetes', v: cap(diab) },
+      { n: 'High blood pressure', v: cap(hyp) }, { n: 'Weight-related risk', v: cap(wt) }
+    ];
+    var overall = 0.35 * risks[0].v + 0.25 * risks[1].v + 0.25 * risks[2].v + 0.15 * risks[3].v;
+    var score = 100 - Math.round(overall);
+    var top = risks.slice().sort(function (a, b) { return b.v - a.v; })[0];
+    var worst = lvl(top.v).st;
+    var verdict = worst === 'ok' ? 'Your health looks good' : worst === 'watch' ? 'Your health is fair, with some risk factors' : 'Your health needs attention';
+    f.sort(function (a, b) { return b.p - a.p; });
+
+    // Step 2: preprocessing
+    var rows = '';
+    ['age', 'height', 'weight', 'hr', 'chol', 'sys', 'dia', 'glucose'].forEach(function (k) {
+      rows += '<tr><td>' + NUM[k][2] + '</td><td>' + d[k] + '</td><td>' + (imp[k] ? 'Filled with average' : 'Entered') + '</td></tr>';
+    });
+    rows += '<tr><td>BMI</td><td>' + bmi.toFixed(1) + ' (' + cat + ')</td><td>Calculated from height and weight</td></tr>';
+    rows += '<tr><td>Sex</td><td>' + d.sex + '</td><td>Entered</td></tr><tr><td>Activity</td><td>' + d.activity + '</td><td>Entered</td></tr>';
+    rows += '<tr><td>Smoker</td><td>' + d.smoker + '</td><td>Entered</td></tr><tr><td>Family history</td><td>' + FAMILY[d.family] + '</td><td>Entered</td></tr>';
+    $('p2').innerHTML = '<h3>Preprocessing</h3><p>Missing values are filled with population averages and BMI is calculated.</p><table class="tbl"><tr><th>Feature</th><th>Value</th><th>Note</th></tr>' + rows + '</table>';
+
+    // Step 3: model
+    var fh = '';
+    f.slice(0, 7).forEach(function (x) {
+      fh += '<div class="frow"><span>' + x.label + '</span><div class="bar"><i style="width:' + Math.min(100, x.p * 5) + '%"></i></div><span>+' + x.p + '</span></div>';
+    });
+    if (!f.length) fh = '<p>No risk factors were found.</p>';
+    $('p3').innerHTML = '<h3>Risk model</h3><p>A rule-based scoring model adds points for each risk factor. More points mean a higher risk. These are the biggest factors for heart disease risk:</p>' + fh;
+
+    // Step 4: prediction
+    var summary = 'Your health score is ' + score + ' out of 100. Your highest risk is ' + top.n.toLowerCase() + ' (' + top.v + '%, ' + lvl(top.v).t.toLowerCase() + '). ' +
+      'Your BMI is ' + bmi.toFixed(1) + ', which is ' + cat + '. ' +
+      (f.length ? 'Main risk factors: ' + f.slice(0, 3).map(function (x) { return x.label.toLowerCase(); }).join(', ') + '.' : 'No major risk factors were found.');
+    var tiles = '';
+    risks.forEach(function (r) {
+      var l = lvl(r.v);
+      tiles += '<div class="tile s-' + l.st + '"><div>' + r.n + '</div><div class="t-val">' + r.v + '%</div><span class="chip">' + ICON[l.st] + l.t + ' risk</span></div>';
+    });
+    $('p4').innerHTML = '<h3>Risk prediction</h3><div class="score s-' + worst + '"><div class="ring" style="--p:' + score + '"><span>' + score + '</span></div><div><p class="verdict">' + verdict + '</p><p style="margin:0">' + summary + '</p></div></div><div class="tiles">' + tiles + '</div><div class="actions" style="margin-top:16px"><button class="alt" type="button" id="viewHist">Saved to Health History · View</button></div>';
+    $('viewHist').addEventListener('click', function () { go('history'); });
+
+    // Step 5: recommendations
+    var rec = [];
+    if (top.v >= 50) rec.push('Please book a check-up with a doctor soon to discuss these results.');
+    if (d.smoker === 'Yes') rec.push('Quit smoking. It is the biggest single step you can take for your heart.');
+    if (d.activity !== 'High') rec.push('Aim for at least 150 minutes of brisk walking or exercise each week.');
+    if (bmi >= 25) rec.push('Work towards a healthy weight with a balanced diet and regular exercise.');
+    if (bmi < 18.5) rec.push('Your BMI is low. Add nutritious foods and speak to a doctor if needed.');
+    if (d.sys >= 130 || d.dia >= 80) rec.push('Reduce salt, limit processed food and check your blood pressure regularly.');
+    if (d.chol >= 200) rec.push('Cut down on fried and fatty food and eat more fibre, fruit and vegetables.');
+    if (d.glucose >= 100) rec.push('Limit sugary food and drinks and ask your doctor about an HbA1c test.');
+    if (d.hr > 100) rec.push('Your resting heart rate is high. Rest, avoid too much caffeine and recheck.');
+    if (d.family !== 'none') rec.push('Because of your family history, get regular screening tests.');
+    if (!rec.length) rec.push('Keep up your healthy habits and get a routine check-up once a year.');
+    $('p5').innerHTML = '<h3>Recommendations</h3><ul class="reclist"><li>' + rec.join('</li><li>') + '</li></ul>';
+
+    var rec_ = { ts: Date.now(), name: currentName, phone: currentPhone, d: d, imp: imp, bmi: bmi, score: score, verdict: verdict, worst: worst, risks: risks };
+    var hist = getHist();
+    hist.push(rec_);
+    saveHist(hist);
+    showToast('Saved to Health History');
+
+    Array.prototype.forEach.call(document.querySelectorAll('[data-step]'), function (b) { b.disabled = false; });
+    setStep(4);
+    $('check').scrollTop = 0;
+  }
+
+  var memHist = [];
+  function getHist() {
+    try { return JSON.parse(localStorage.getItem('hp_history') || '[]'); }
+    catch (e) { return memHist; }
+  }
+  function saveHist(list) {
+    memHist = list;
+    try { localStorage.setItem('hp_history', JSON.stringify(list)); } catch (e) {}
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmtDate(ts) {
+    try { return new Date(ts).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }); }
+    catch (e) { return new Date(ts).toString(); }
+  }
+  function kv(label, val) { return '<div><dt>' + label + '</dt><dd>' + val + '</dd></div>'; }
+
+  function renderHistory() {
+    $('histWho').textContent = 'Logged in as ' + currentName + ' · Phone ' + currentPhone;
+    var list = getHist().filter(function (r) { return r.phone === currentPhone; }).sort(function (a, b) { return b.ts - a.ts; });
+    var box = $('histList');
+    if (!list.length) {
+      box.innerHTML = '<div class="panel"><p style="margin:0">No records yet. Open Check Health and press Predict risk to save your first record.</p></div>';
+      return;
+    }
+    var h = '';
+    list.forEach(function (r) {
+      if (r.kind === 'disease') {
+        var L = dlvl(r.pct);
+        h += '<article class="rec s-' + L.st + '"><div class="rec-top"><strong>' + esc(fmtDate(r.ts)) + '</strong><span class="chip">' + ICON[L.st] + esc(r.disease) + ': ' + r.pct + '% (' + L.t + ' risk)</span></div><p class="rec-login">Login: ' + esc(r.name) + ' · ' + esc(r.phone) + ' · ID ' + esc(r.pid) + '</p><dl class="kv">' + kv('Patient', esc(r.patient.name)) + kv('Age', esc(r.patient.age)) + kv('Gender', esc(r.patient.sex));
+        for (var key in r.inputs) h += kv(esc(key), esc(r.inputs[key]));
+        h += '</dl></article>';
+        return;
+      }
+      var d = r.d, im = r.imp || {};
+      function v(k, u) { return d[k] + (u || '') + (im[k] ? ' (average)' : ''); }
+      h += '<article class="rec s-' + r.worst + '"><div class="rec-top"><strong>' + esc(fmtDate(r.ts)) + '</strong><span class="chip">' + ICON[r.worst] + esc(r.verdict) + ' · ' + r.score + '/100</span></div>' +
+        '<p class="rec-login">Login: ' + esc(r.name) + ' · ' + esc(r.phone) + '</p><dl class="kv">' +
+        kv('Age', v('age', ' yrs')) + kv('Sex', esc(d.sex)) + kv('Height', v('height', ' cm')) + kv('Weight', v('weight', ' kg')) +
+        kv('BMI', Number(r.bmi).toFixed(1)) + kv('Heart rate', v('hr', ' bpm')) + kv('Cholesterol', v('chol', ' mg/dL')) +
+        kv('Blood pressure', d.sys + '/' + d.dia + ' mmHg' + ((im.sys || im.dia) ? ' (average)' : '')) +
+        kv('Fasting glucose', v('glucose', ' mg/dL')) + kv('Activity', esc(d.activity)) + kv('Smoker', esc(d.smoker)) +
+        kv('Family history', esc(FAMILY[d.family] || d.family)) + '</dl><div class="rec-risks">';
+      r.risks.forEach(function (rk) {
+        var l = lvl(rk.v);
+        h += '<span class="s-' + l.st + '"><span class="chip">' + esc(rk.n) + ': ' + rk.v + '% (' + l.t + ')</span></span>';
+      });
+      h += '</div></article>';
+    });
+    box.innerHTML = h;
+  }
+
+  $('goHistory').addEventListener('click', function () { go('history'); });
+  $('goCheck2').addEventListener('click', function () { $('goCheck').click(); });
+  var clearTimer;
+  $('clearHist').addEventListener('click', function () {
+    var b = $('clearHist');
+    if (b.getAttribute('data-sure') !== '1') {
+      b.setAttribute('data-sure', '1');
+      b.textContent = 'Click again to confirm';
+      clearTimeout(clearTimer);
+      clearTimer = setTimeout(function () { b.removeAttribute('data-sure'); b.textContent = 'Clear history'; }, 4000);
+      return;
+    }
+    saveHist(getHist().filter(function (r) { return r.phone !== currentPhone; }));
+    b.removeAttribute('data-sure');
+    b.textContent = 'Clear history';
+    renderHistory();
+  });
+
+  var KEYS = ['diabetes', 'heart', 'liver', 'kidney', 'breast'];
+  var D = {
+    diabetes: { t: 'Diabetes', i: '🩸', g: 'linear-gradient(120deg,#6d1d6b,#be185d)', sub: 'Glucose, BMI and insulin analysis', sec: 'METABOLIC MARKERS', run: 'Run Diabetes Risk Analysis',
+      f: [['preg', 'Pregnancies', 0, 0, 20, 1], ['glucose', 'Glucose Level (mg/dL)', 120, 40, 400, 1], ['bp', 'Blood Pressure (mm Hg)', 72, 30, 160, 1], ['skin', 'Skin Thickness (mm)', 20, 0, 100, 1], ['ins', 'Insulin Level (µU/mL)', 80, 0, 900, 1], ['bmi', 'BMI (kg/m²)', 25, 10, 70, 0.1], ['ped', 'Diabetes Pedigree Function', 0.5, 0, 3, 0.01]],
+      c: function (v, p) { return 5 + pick(v.glucose, [100, 126, 160], [0, 10, 28, 40]) + pick(v.bmi, [25, 30, 35], [0, 5, 12, 18]) + pick(p.age, [35, 45, 60], [0, 3, 8, 12]) + pick(v.ins, [16, 166], [4, 0, 10]) + pick(v.ped, [0.5, 1], [0, 5, 10]) + pick(v.bp, [80, 90], [0, 3, 7]) + pick(v.preg, [4, 8], [0, 2, 5]) + pick(v.skin, [30, 40], [0, 2, 4]); },
+      rl: 'Annual glucose screening|Maintain healthy weight|Stay physically active|Limit sugary beverages|Routine checkups', rh: 'See a doctor for HbA1c|Fasting glucose test|Cut sugar and refined carbs|Exercise daily|Monitor your weight',
+      o: 'A chronic condition that affects how your body processes blood sugar.', s: 'Increased thirst|Frequent urination|Blurred vision|Slow-healing wounds|Unexplained fatigue', rf: 'Obesity (BMI above 30)|Family history|Physical inactivity|Age above 45|High blood pressure', pv: 'Maintain a healthy weight|Exercise 150 min/week|Eat a high-fibre diet|Avoid smoking|Regular HbA1c checks' },
+    heart: { t: 'Heart Disease', i: '❤️', g: 'linear-gradient(120deg,#8f1230,#e11d48)', sub: 'Cardiovascular biomarker and ECG analysis', sec: 'VITALS AND CARDIAC MARKERS', run: 'Run Cardiac Risk Analysis',
+      f: [['fbs', 'Fasting Blood Sugar > 120 mg/dL', 'No', ['No', 'Yes']], ['maxhr', 'Max Heart Rate Achieved (bpm)', 150, 60, 220, 1], ['bp', 'Resting Blood Pressure (mm Hg)', 120, 70, 220, 1], ['oldpeak', 'ST Depression (Oldpeak)', 1, 0, 7, 0.1], ['chol', 'Serum Cholesterol (mg/dL)', 200, 100, 600, 1], ['vessels', 'Fluoroscopy Vessel Count (0-3)', 0, 0, 3, 1]],
+      c: function (v, p) { return (p.sex === 'Male' ? 4 : 0) + pick(p.age, [40, 50, 60, 70], [0, 4, 10, 16, 22]) + (v.fbs === 'Yes' ? 6 : 0) + pick(v.maxhr, [100, 120, 140, 160], [14, 10, 6, 2, 0]) + pick(v.bp, [120, 130, 140, 160], [0, 3, 6, 11, 16]) + pick(v.chol, [200, 240, 280], [0, 5, 10, 16]) + pick(v.oldpeak, [1, 2, 3], [0, 6, 12, 18]) + pick(v.vessels, [1, 2, 3], [0, 10, 18, 24]); },
+      rl: 'Annual heart check-up|Heart-healthy diet|Regular exercise|Avoid smoking', rh: 'Consult a cardiologist|ECG and stress test|Control BP and cholesterol|Quit smoking|Low-salt diet',
+      o: 'Conditions that affect the heart and blood vessels.', s: 'Chest pain or pressure|Shortness of breath|Dizziness|Irregular heartbeat|Swollen legs', rf: 'High LDL cholesterol|Hypertension|Diabetes|Smoking|Obesity and inactivity', pv: 'No smoking or quit now|Control blood pressure|Heart-healthy diet|Regular aerobic exercise|Limit alcohol' },
+    liver: { t: 'Liver Disease', i: '🍺', g: 'linear-gradient(120deg,#8a5a00,#d99a1e)', sub: 'Bilirubin, enzyme and protein analysis', sec: 'ENZYME AND PROTEIN LEVELS', run: 'Run Hepatic Risk Analysis',
+      f: [['tb', 'Total Bilirubin (mg/dL)', 0.9, 0, 80, 0.1], ['db', 'Direct Bilirubin (mg/dL)', 0.3, 0, 30, 0.1], ['tp', 'Total Proteins (g/dL)', 6.8, 2, 10, 0.1], ['alb', 'Albumin (g/dL)', 3.5, 1, 6, 0.1], ['ag', 'Albumin/Globulin Ratio', 1.1, 0.2, 3, 0.1], ['sgpt', 'SGPT / ALT (U/L)', 35, 5, 2000, 1], ['sgot', 'SGOT / AST (U/L)', 30, 5, 2000, 1], ['alp', 'Alkaline Phosphatase (U/L)', 200, 20, 2000, 1]],
+      c: function (v, p) { return (p.sex === 'Male' ? 2 : 0) + pick(p.age, [40, 60], [0, 4, 8]) + pick(v.tb, [1.2, 3, 5], [0, 8, 16, 24]) + pick(v.db, [0.4, 1, 2], [0, 6, 12, 18]) + pick(v.sgpt, [56, 100, 200], [0, 6, 14, 22]) + pick(v.sgot, [40, 80, 150], [0, 5, 12, 18]) + pick(v.alp, [130, 200, 300], [0, 2, 8, 14]) + pick(v.alb, [2.5, 3.5], [16, 8, 0]) + pick(v.ag, [0.8, 1], [10, 4, 0]); },
+      rl: 'Limit alcohol|Eat a healthy diet|Stay hydrated|Routine liver tests', rh: 'Gastroenterology referral|Liver ultrasound|Abstain from alcohol|Avoid liver-harming drugs|Low-fat diet',
+      o: 'The liver filters toxins and processes nutrients.', s: 'Jaundice (yellow skin or eyes)|Abdominal pain or swelling|Dark urine|Nausea and vomiting|Fatigue', rf: 'Excessive alcohol use|Viral hepatitis (B/C)|Obesity and metabolic syndrome|Certain medications|Autoimmune conditions', pv: 'Limit alcohol|Get vaccinated for hepatitis|Maintain a healthy weight|Avoid unnecessary medicines|Regular liver tests' },
+    kidney: { t: 'Kidney Disease', i: '🧬', g: 'linear-gradient(120deg,#3b2a8f,#7c5cf0)', sub: 'Chronic kidney disease screening', sec: 'BLOOD AND URINE MARKERS', run: 'Run Renal Risk Analysis',
+      f: [['bp', 'Blood Pressure (mm Hg)', 80, 40, 220, 1], ['urea', 'Blood Urea (mg/dL)', 15, 3, 400, 1], ['creat', 'Serum Creatinine (mg/dL)', 0.9, 0.1, 30, 0.1], ['hgb', 'Hemoglobin (g/dL)', 14, 3, 20, 0.1], ['alb', 'Urine Albumin (0-5)', 0, 0, 5, 1], ['dm', 'Diabetes', 'No', ['No', 'Yes']], ['htn', 'Hypertension', 'No', ['No', 'Yes']]],
+      c: function (v, p) { return pick(p.age, [40, 60], [0, 4, 8]) + pick(v.bp, [80, 90, 100], [0, 4, 8, 12]) + pick(v.creat, [1.3, 2, 4], [0, 14, 26, 36]) + pick(v.urea, [20, 40, 80], [0, 6, 14, 22]) + pick(v.hgb, [8, 11, 12], [22, 14, 6, 0]) + pick(v.alb, [1, 3], [0, 10, 18]) + (v.dm === 'Yes' ? 8 : 0) + (v.htn === 'Yes' ? 6 : 0); },
+      rl: 'Drink enough water|Limit salt|Yearly kidney test|Stay active', rh: 'See a nephrologist|Creatinine and urine tests|Control BP and sugar|Limit salt and protein|Avoid painkillers',
+      o: 'The kidneys filter waste and extra fluid from the blood.', s: 'Swelling in feet or face|Passing less urine|Fatigue|Nausea|Foamy urine', rf: 'Diabetes|High blood pressure|Family history|Age above 60|Frequent painkiller use', pv: 'Control blood sugar and BP|Drink enough water|Limit salt|Avoid overusing painkillers|Yearly kidney tests' },
+    breast: { t: 'Breast Cancer', i: '🎗️', g: 'linear-gradient(120deg,#8f2a6a,#e0568f)', sub: 'Tumour measurement analysis', sec: 'DIAGNOSTIC MEASUREMENTS', run: 'Run Oncology Risk Analysis',
+      f: [['mr', 'Mean Radius', 12.5, 5, 40, 0.1], ['mt', 'Mean Texture', 18, 5, 45, 0.1], ['mp', 'Mean Perimeter', 82, 40, 260, 1], ['ma', 'Mean Area', 490, 100, 2600, 1], ['mc', 'Mean Concavity', 0.05, 0, 0.5, 0.01], ['mcp', 'Mean Concave Points', 0.03, 0, 0.3, 0.01], ['wr', 'Worst Radius', 14, 5, 40, 0.1], ['wcp', 'Worst Concave Points', 0.1, 0, 0.4, 0.01]],
+      c: function (v) { return pick(v.mr, [12, 15, 18], [0, 8, 16, 24]) + pick(v.mt, [18, 22], [0, 4, 8]) + pick(v.mp, [80, 100, 120], [0, 6, 14, 22]) + pick(v.ma, [500, 800, 1000], [0, 6, 14, 22]) + pick(v.mc, [0.05, 0.1, 0.15], [0, 6, 14, 22]) + pick(v.mcp, [0.03, 0.06, 0.09], [0, 6, 14, 22]) + pick(v.wr, [15, 18, 22], [0, 6, 12, 18]) + pick(v.wcp, [0.1, 0.15, 0.2], [0, 6, 12, 18]); },
+      rl: 'Monthly self-exam|Screening as advised|Healthy weight|Stay active', rh: 'See a doctor promptly|Mammogram or ultrasound|Biopsy if advised|Share family history|Do not delay',
+      o: 'Breast cancer starts when cells in the breast grow abnormally.', s: 'A lump in the breast|Change in shape or size|Skin dimpling|Nipple discharge|Redness or scaling', rf: 'Family history|Age above 50|Hormonal factors|Obesity|Alcohol use', pv: 'Regular self-exams|Screening mammograms as advised|Maintain a healthy weight|Limit alcohol|Stay active' }
+  };
+  var miBuilt = false, miUser = '';
+  function dlvl(p) {
+    if (p < 30) return { st: 'ok', t: 'Low', c: '#16a34a' };
+    if (p < 60) return { st: 'watch', t: 'Moderate', c: '#d97706' };
+    return { st: 'alert', t: 'High', c: '#dc2626' };
+  }
+  function ul(str) { return '<ul><li>' + str.split('|').join('</li><li>') + '</li></ul>'; }
+
+  function updPc() {
+    var nm = $('pName').value.trim() || 'Anonymous Patient';
+    KEYS.forEach(function (k) {
+      $('pcn-' + k).textContent = nm;
+      $('pcm-' + k).textContent = $('pAge').value + ' yrs · ' + $('pSex').value;
+    });
+  }
+  function showMod(k) {
+    Array.prototype.forEach.call(document.querySelectorAll('.mod'), function (m) { m.hidden = (m.id !== 'mod-' + k); });
+    Array.prototype.forEach.call(document.querySelectorAll('#miNav button'), function (b) { b.classList.toggle('active', b.getAttribute('data-mod') === k); });
+    if (k === 'dash') renderDash();
+    updPc();
+    $('miMain').scrollTop = 0;
+  }
+  function renderDash() {
+    var mine = getHist().filter(function (r) { return r.phone === currentPhone && r.kind === 'disease'; }).sort(function (a, b) { return b.ts - a.ts; });
+    var h = '<div class="hero"><div style="font-size:.75rem;letter-spacing:.14em;color:#9fd0ff">HEALTH RISK PREDICTION</div><h1>Intelligent Disease<span>Prediction Platform</span></h1><p>Enter patient readings and get an instant health risk assessment across five major disease categories.</p><div class="hchips"><span>Real-Time Analysis</span><span>Private, saved on your device</span><span>Instant Recommendations</span></div></div>';
+    h += '<div class="stats">' + [['5', 'Diseases Supported'], ['5', 'Risk Models Active'], ['< 1s', 'Prediction Time'], [String(mine.length), 'Predictions Saved']].map(function (x) {
+      return '<div class="wcard stat"><b>' + x[0] + '</b><small>' + x[1] + '</small></div>';
+    }).join('') + '</div><h3 class="sec">Disease Modules</h3><div class="mods">';
+    KEYS.forEach(function (k) {
+      h += '<button type="button" class="wcard mcard" data-open="' + k + '"><div class="ic">' + D[k].i + '</div><h4>' + D[k].t + '</h4><p>' + D[k].sub + '</p><small>Rule-based scoring</small></button>';
+    });
+    h += '</div><h3 class="sec">Prediction History</h3><div class="wcard">';
+    if (!mine.length) h += '<p style="margin:0">No predictions yet. Pick a disease module to start.</p>';
+    else {
+      h += '<table class="tbl"><tr><th>Pred. ID</th><th>Disease</th><th>Result</th><th>Date</th><th>Time</th></tr>';
+      mine.slice(0, 6).forEach(function (r) {
+        var L = dlvl(r.pct), dt = new Date(r.ts);
+        h += '<tr><td>' + esc(r.pid) + '</td><td>' + esc(r.disease) + '</td><td><span class="s-' + L.st + '"><span class="chip">' + L.t + ' Risk · ' + r.pct + '%</span></span></td><td>' + dt.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) + '</td><td>' + dt.toLocaleTimeString('en-IN') + '</td></tr>';
+      });
+      h += '</table>';
+    }
+    $('mod-dash').innerHTML = h + '</div>';
+  }
+  function buildMI() {
+    var nav = '<button type="button" data-mod="dash">🏠 Dashboard</button><button type="button" data-mod="general">🩺 General Check</button>';
+    KEYS.forEach(function (k) { nav += '<button type="button" data-mod="' + k + '">' + D[k].i + ' ' + D[k].t + '</button>'; });
+    $('miNav').innerHTML = nav;
+    $('miNav').addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) showMod(b.getAttribute('data-mod')); });
+    $('mod-dash').addEventListener('click', function (e) { var b = e.target.closest('[data-open]'); if (b) showMod(b.getAttribute('data-open')); });
+    ['pName', 'pAge', 'pSex'].forEach(function (id) { $(id).addEventListener('input', updPc); });
+    KEYS.forEach(function (k) {
+      var m = D[k], h = '<div class="mhead" style="background:' + m.g + '"><span class="mico">' + m.i + '</span><div><h2>' + m.t + ' Risk Assessment</h2><p>' + m.sub + '</p></div></div>' +
+        '<div class="pcard"><span class="av">👤</span><div><b id="pcn-' + k + '"></b><small id="pcm-' + k + '"></small></div></div>' +
+        '<form class="mform" id="f-' + k + '" novalidate><h4>' + m.sec + '</h4><div class="g2">';
+      m.f.forEach(function (f) {
+        var id = k + '_' + f[0];
+        h += '<div><label for="' + id + '">' + f[1] + '</label>';
+        if (Array.isArray(f[3])) h += '<select id="' + id + '">' + f[3].map(function (o) { return '<option' + (o === f[2] ? ' selected' : ' ') + '>' + o + '</option>'; }).join('') + '</select>';
+        else h += '<input id="' + id + '" type="number" value="' + f[2] + '" min="' + f[3] + '" max="' + f[4] + '" step="' + f[5] + '">';
+        h += '</div>';
+      });
+      h += '</div><p class="msg error merr" id="e-' + k + '" role="alert"></p><button class="run" type="submit">' + m.run + '</button></form><div id="r-' + k + '"></div>';
+      var box = document.createElement('div');
+      box.className = 'mod'; box.id = 'mod-' + k; box.hidden = true; box.innerHTML = h;
+      $('miMain').appendChild(box);
+      $('f-' + k).addEventListener('submit', function (e) { e.preventDefault(); runMod(k); });
+    });
+  }
+  function runMod(k) {
+    var m = D[k], v = {}, lab = {}, i, f, el, n;
+    var age = Number($('pAge').value), sex = $('pSex').value;
+    if (!(age >= 1 && age <= 120)) { setMsg('e-' + k, 'Enter a valid age (1-120) in Patient Profile.', 'error'); return; }
+    for (i = 0; i < m.f.length; i++) {
+      f = m.f[i]; el = $(k + '_' + f[0]);
+      if (Array.isArray(f[3])) n = el.value;
+      else {
+        n = Number(el.value);
+        if (el.value.trim() === '' || isNaN(n) || n < f[3] || n > f[4]) { setMsg('e-' + k, f[1] + ' should be between ' + f[3] + ' and ' + f[4] + '.', 'error'); return; }
+      }
+      v[f[0]] = n; lab[f[1]] = n;
+    }
+    setMsg('e-' + k, 'Analysis done.', 'ok');
+    var pct = Math.min(100, Math.round(m.c(v, { age: age, sex: sex }))), L = dlvl(pct);
+    var pid = 'MED-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+    var msg = L.st === 'ok' ? 'Your values indicate a low ' + m.t.toLowerCase() + ' risk. Keep up a healthy lifestyle.' : L.st === 'watch' ? 'Some values are outside the normal range. A check-up is advised.' : 'Several values are in a high-risk range. Please consult a doctor soon.';
+    var chips = (L.st === 'ok' ? m.rl : m.rh).split('|');
+    $('r-' + k).innerHTML = '<div class="wcard rcard"><small>RISK ASSESSMENT</small><div class="rpct" style="color:' + L.c + '">' + pct + '%</div><div class="rlbl" style="color:' + L.c + '">' + L.t.toUpperCase() + ' RISK</div><div class="rbar"><i style="width:' + pct + '%;background:' + L.c + '"></i></div><div class="rscale"><span>Low</span><span>Moderate</span><span>High</span></div></div>' +
+      '<div class="rmsg s-' + L.st + '">' + ICON[L.st] + msg + '</div><h5>RECOMMENDATIONS</h5><div class="chips"><span>+ ' + chips.join('</span><span>+ ') + '</span></div>' +
+      '<details><summary>📖 Disease Information &amp; Prevention</summary><div class="info"><p>' + m.o + '</p><h6>Symptoms</h6>' + ul(m.s) + '<h6>Risk Factors</h6>' + ul(m.rf) + '<h6>Prevention</h6>' + ul(m.pv) + '</div></details>';
+    $('pcm-' + k).textContent = age + ' yrs · ' + sex + ' · Prediction ID: ' + pid;
+    var hist = getHist();
+    hist.push({ ts: Date.now(), name: currentName, phone: currentPhone, kind: 'disease', pid: pid, disease: m.t, pct: pct, level: L.t, patient: { name: $('pName').value.trim() || 'Anonymous Patient', age: age, sex: sex }, inputs: lab });
+    saveHist(hist);
+    showToast('Saved to Health History');
+  }
+  function miEnter() {
+    if (!miBuilt) { buildMI(); miBuilt = true; }
+    if (miUser !== currentPhone) { $('pName').value = currentName; miUser = currentPhone; }
+    showMod('dash');
+  }
+
+  document.getElementById('backArrow').addEventListener('click', function () {
+    if (hasPrev) { history.back(); } else { location.hash = 'home'; }
+  });
+
+  window.addEventListener('hashchange', show);
+  show();
+</script>
+<script src="supabase.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+python-multipart
+pillow
+pytesseract
+python-dotenv
+supabase
+numpy
+pandas
+opencv-python-headless
+scikit-learn==1.8.0
+joblib
